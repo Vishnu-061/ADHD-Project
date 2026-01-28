@@ -1,0 +1,1 @@
+pip install flask opencv-python numpy reportlab pypdf librosa mediapipe werkzeug
