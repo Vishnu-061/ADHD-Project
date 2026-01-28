@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroSense AI | Clinical ADHD Assessment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #020617; color: #e2e8f0; font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .neon-text { text-shadow: 0 0 15px rgba(56, 189, 248, 0.6); }
+        .hidden { display: none !important; }
+        .hero-bg { background: radial-gradient(circle at center, #1e293b 0%, #020617 100%); }
+        .quiz-btn { transition: transform 0.1s; }
+        .quiz-btn:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <nav class="w-full p-5 glass sticky top-0 z-50 flex justify-between items-center">
+        <h1 class="text-2xl font-bold text-sky-400 neon-text">NeuroSense AI</h1>
+        <div id="nav-user" class="hidden flex items-center gap-4">
+            <span id="display-name" class="text-gray-300 font-medium"></span>
+            <button onclick="logout()" class="text-xs text-red-400 border border-red-900 px-3 py-1 rounded">LOGOUT</button>
+        </div>
+    </nav>
+
+    <div id="page-landing" class="flex-grow flex flex-col items-center justify-center hero-bg text-center p-6">
+        <h1 class="text-6xl font-extrabold text-white mb-6">Cognitive Health Analysis</h1>
+        <p class="text-xl text-gray-400 max-w-2xl mb-10">Clinical assessment using Computer Vision & Speech AI.</p>
+        <button onclick="showAuth()" class="px-10 py-4 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-full shadow-lg transition text-lg">Start Assessment</button>
+    </div>
+
+    <div id="page-auth" class="hidden flex-grow flex items-center justify-center p-4">
+        <div class="glass p-10 rounded-2xl shadow-2xl w-full max-w-md">
+            <h2 class="text-3xl font-bold text-center mb-8 text-white">Patient Portal</h2>
+            <div id="login-form">
+                <input type="email" id="l-email" placeholder="Email" class="w-full p-4 mb-4 bg-slate-900/50 rounded-lg border border-slate-700 text-white">
+                <input type="password" id="l-pass" placeholder="Password" class="w-full p-4 mb-6 bg-slate-900/50 rounded-lg border border-slate-700 text-white">
+                <button onclick="doLogin()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-4 rounded-lg">LOGIN</button>
+                <p class="mt-6 text-center text-sm text-gray-500">New? <a href="#" onclick="toggleAuth()" class="text-sky-400">Register</a></p>
+            </div>
+            <div id="reg-form" class="hidden">
+                <input type="text" id="r-name" placeholder="Full Name" class="w-full p-4 mb-4 bg-slate-900/50 rounded-lg border border-slate-700 text-white">
+                <input type="email" id="r-email" placeholder="Email" class="w-full p-4 mb-4 bg-slate-900/50 rounded-lg border border-slate-700 text-white">
+                <input type="password" id="r-pass" placeholder="Password" class="w-full p-4 mb-6 bg-slate-900/50 rounded-lg border border-slate-700 text-white">
+                <button onclick="doRegister()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 rounded-lg">CREATE PROFILE</button>
+                <p class="mt-6 text-center text-sm text-gray-500">Registered? <a href="#" onclick="toggleAuth()" class="text-sky-400">Login</a></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-dashboard" class="hidden p-6 max-w-7xl mx-auto w-full">
+        <div class="fixed bottom-4 right-4 w-48 h-36 glass p-1 rounded-lg z-50 opacity-90">
+            <video id="webcam" autoplay muted class="w-full h-full object-cover rounded bg-black"></video>
+            <div class="absolute top-2 left-2 w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+        </div>
+
+        <div id="stage-1" class="max-w-4xl mx-auto text-center">
+            <h2 class="text-3xl font-bold text-white mb-4">Stage 1: Visual Tracking</h2>
+            <p class="text-gray-400 mb-6">Move your mouse to follow the red dot.</p>
+            <div class="text-5xl font-mono text-sky-400 mb-6" id="timer-1">00:20</div>
+            <div class="glass p-4 rounded-xl relative mx-auto w-full max-w-2xl">
+                <canvas id="canvas-game" width="600" height="300" class="w-full h-[300px] bg-slate-900 rounded border border-slate-700 cursor-crosshair"></canvas>
+            </div>
+            <button onclick="startStage1()" id="btn-start-1" class="mt-8 px-10 py-3 bg-sky-600 rounded-full font-bold text-white text-xl hover:bg-sky-500">START TEST</button>
+        </div>
+
+        <div id="stage-2" class="hidden max-w-3xl mx-auto text-center">
+            <h2 class="text-3xl font-bold text-white mb-4">Stage 2: Cognitive Reflex</h2>
+            <p class="text-gray-400 mb-8">Click the button matching the **COLOR** of the text.</p>
+            <div class="glass p-10 rounded-xl mb-8 flex flex-col items-center justify-center min-h-[300px]">
+                <h3 id="quiz-word" class="text-6xl font-black mb-12 tracking-wider">LOADING...</h3>
+                <div class="grid grid-cols-2 gap-6 w-full max-w-md">
+                    <button onclick="answerQuiz('red')" class="quiz-btn bg-slate-800 p-4 rounded border border-red-500 text-red-500 font-bold hover:bg-slate-700">RED</button>
+                    <button onclick="answerQuiz('blue')" class="quiz-btn bg-slate-800 p-4 rounded border border-blue-500 text-blue-500 font-bold hover:bg-slate-700">BLUE</button>
+                    <button onclick="answerQuiz('green')" class="quiz-btn bg-slate-800 p-4 rounded border border-green-500 text-green-500 font-bold hover:bg-slate-700">GREEN</button>
+                    <button onclick="answerQuiz('yellow')" class="quiz-btn bg-slate-800 p-4 rounded border border-yellow-500 text-yellow-500 font-bold hover:bg-slate-700">YELLOW</button>
+                </div>
+            </div>
+            <p id="quiz-progress" class="text-gray-500">Question 1 of 10</p>
+        </div>
+
+        <div id="stage-3" class="hidden max-w-4xl mx-auto text-center">
+            <h2 class="text-3xl font-bold text-white mb-4">Stage 3: Verbal Analysis</h2>
+            <p class="text-gray-400 mb-8">Speak clearly to answer the question below.</p>
+            <div class="glass p-8 rounded-xl mb-8 text-left">
+                <p class="text-orange-400 font-bold text-sm uppercase mb-2">Question:</p>
+                <p id="interview-question" class="text-3xl text-white font-serif italic">Loading Question...</p>
+                <div class="mt-8 bg-black/40 p-4 rounded h-32 overflow-y-auto border border-white/10">
+                    <p class="text-xs text-gray-500 mb-1">LIVE TRANSCRIPT:</p>
+                    <p id="live-caption" class="text-sky-200 text-lg">Listening...</p>
+                </div>
+                <div class="mt-4 h-12 w-full bg-slate-900 rounded overflow-hidden relative">
+                    <canvas id="audio-visualizer" class="w-full h-full"></canvas>
+                </div>
+            </div>
+            <button onclick="finishAssessment()" class="px-10 py-3 bg-green-600 rounded-full font-bold text-white text-xl hover:bg-green-500 shadow-lg shadow-green-500/20">FINISH & UPLOAD</button>
+        </div>
+
+        <div id="loading" class="hidden fixed inset-0 bg-black/95 z-50 flex flex-col items-center justify-center">
+            <div class="w-20 h-20 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-6"></div>
+            <h3 class="text-2xl text-sky-400 font-bold mb-2">Processing Data</h3>
+            <p class="text-gray-500">Please wait...</p>
+        </div>
+    </div>
+
+    <div id="page-report" class="hidden p-8 max-w-6xl mx-auto w-full">
+        <div class="glass p-10 rounded-2xl border-t-4 border-sky-500">
+            <div class="flex justify-between items-center mb-10 border-b border-gray-700 pb-6">
+                <h2 class="text-4xl font-bold text-white">Assessment Results</h2>
+                <div class="text-right">
+                    <p class="text-sm text-gray-400 uppercase">Risk Evaluation</p>
+                    <p id="risk-level" class="text-4xl font-black text-white">--</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+                <div class="bg-slate-800 p-4 rounded text-center">
+                    <div class="text-3xl font-bold text-yellow-400" id="score-fidget">0%</div>
+                    <div class="text-xs text-gray-400">Motor Activity</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded text-center">
+                    <div class="text-3xl font-bold text-red-400" id="score-gaze">0%</div>
+                    <div class="text-xs text-gray-400">Visual Attention</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded text-center">
+                    <div class="text-3xl font-bold text-green-400" id="score-audio">0%</div>
+                    <div class="text-xs text-gray-400">Verbal Jitter</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded text-center">
+                    <div class="text-3xl font-bold text-blue-400" id="score-game">0%</div>
+                    <div class="text-xs text-gray-400">Risk Score</div>
+                </div>
+            </div>
+            <div class="space-y-6 mb-8">
+                <p id="text-fidget" class="text-gray-300"></p>
+                <p id="text-gaze" class="text-gray-300"></p>
+                <p id="text-audio" class="text-gray-300"></p>
+                <p id="text-game" class="text-gray-300"></p>
+            </div>
+            <div id="tips-container" class="mb-8 hidden">
+                <h3 class="text-xl font-bold text-white mb-4">Recommended Actions:</h3>
+                <ul id="tips-list" class="list-disc pl-6 text-sky-300 space-y-2"></ul>
+            </div>
+            <div class="flex justify-end gap-4">
+                <button onclick="location.reload()" class="text-gray-400 hover:text-white">New Assessment</button>
+                <a id="download-btn" href="#" class="px-8 py-3 bg-sky-600 text-white font-bold rounded shadow-lg hover:bg-sky-500">Download Report (PDF)</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let mediaRecorder;
+        let recordedChunks = [];
+        let recognition;
+        let finalTranscript = "";
+        let startTime;
+        let streamObj;
+
+        // Dynamic Questions Data
+        let quizData = []; 
+        let currentQ = 0;
+        let questionLocked = false;
+        
+        // Scores
+        let focusScore = 100;
+        let quizScore = 0;
+
+        // Auth
+        function showAuth() { document.getElementById('page-landing').classList.add('hidden'); document.getElementById('page-auth').classList.remove('hidden'); }
+        function toggleAuth() { document.getElementById('login-form').classList.toggle('hidden'); document.getElementById('reg-form').classList.toggle('hidden'); }
+        function logout() { location.reload(); }
+        
+        async function doLogin() {
+            const email = document.getElementById('l-email').value; const pass = document.getElementById('l-pass').value;
+            const res = await fetch('/api/login', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email, password: pass}) });
+            const data = await res.json();
+            if(data.success) loginSuccess(data); else alert(data.error);
+        }
+        async function doRegister() {
+            const name = document.getElementById('r-name').value; const email = document.getElementById('r-email').value; const pass = document.getElementById('r-pass').value;
+            const res = await fetch('/api/register', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, email, password: pass}) });
+            const data = await res.json();
+            if(data.success) loginSuccess(data); else alert(data.error);
+        }
+        function loginSuccess(user) {
+            currentUser = user;
+            document.getElementById('display-name').innerText = user.name;
+            document.getElementById('nav-user').classList.remove('hidden');
+            document.getElementById('page-auth').classList.add('hidden');
+            document.getElementById('page-dashboard').classList.remove('hidden');
+            
+            // FETCH QUESTIONS NOW
+            fetchQuestions();
+            initCamera();
+        }
+
+        async function fetchQuestions() {
+            try {
+                const res = await fetch('/api/get_test_data');
+                const data = await res.json();
+                if(data.success) {
+                    quizData = data.stroop;
+                    document.getElementById('interview-question').innerText = `"${data.interview}"`;
+                }
+            } catch(e) { console.error("Error fetching questions:", e); }
+        }
+
+        async function initCamera() {
+            try {
+                streamObj = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 320, height: 240, frameRate: 15 }, 
+                    audio: true 
+                });
+                document.getElementById('webcam').srcObject = streamObj;
+                mediaRecorder = new MediaRecorder(streamObj, { mimeType: 'video/webm; codecs=vp8' });
+                mediaRecorder.ondataavailable = e => { if(e.data.size > 0) recordedChunks.push(e.data); };
+                mediaRecorder.onstop = handleUpload;
+                setupVisualizer(streamObj);
+                setupSpeechRec();
+            } catch (err) { alert("Camera Error: " + err); }
+        }
+
+        // Stage 1
+        let gameActive = false;
+        function startStage1() {
+            document.getElementById('btn-start-1').classList.add('hidden');
+            recordedChunks = []; mediaRecorder.start(); startTime = Date.now();
+            gameActive = true; startGameLoop();
+            let timeLeft = 20;
+            const timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer-1').innerText = `00:${timeLeft.toString().padStart(2, '0')}`;
+                if (timeLeft <= 0) { clearInterval(timer); endStage1(); }
+            }, 1000);
+        }
+        function endStage1() { gameActive = false; document.getElementById('stage-1').classList.add('hidden'); startStage2(); }
+
+        // Stage 2
+        function startStage2() { document.getElementById('stage-2').classList.remove('hidden'); loadQuiz(); }
+        function loadQuiz() {
+            questionLocked = false; 
+            if(quizData.length === 0) return; // Wait for data
+            
+            const q = quizData[currentQ];
+            const wordEl = document.getElementById('quiz-word');
+            wordEl.innerText = q.text; wordEl.style.color = q.color;
+            document.getElementById('quiz-progress').innerText = `Question ${currentQ + 1} of ${quizData.length}`;
+        }
+        function answerQuiz(selectedColor) {
+            if(questionLocked) return; 
+            questionLocked = true;
+            
+            if(selectedColor === quizData[currentQ].color) quizScore += 10; // 10 pts per question (for 10 qs)
+            currentQ++;
+            if(currentQ < quizData.length) setTimeout(loadQuiz, 200); 
+            else { document.getElementById('stage-2').classList.add('hidden'); startStage3(); }
+        }
+
+        // Stage 3
+        function startStage3() {
+            document.getElementById('stage-3').classList.remove('hidden');
+            if(recognition) {
+                try { recognition.start(); } catch(e) {} 
+            }
+        }
+
+        function finishAssessment() {
+            document.getElementById('loading').classList.remove('hidden');
+            if(recognition) recognition.stop();
+            streamObj.getTracks().forEach(track => track.stop());
+            mediaRecorder.stop();
+        }
+
+        async function handleUpload() {
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const formData = new FormData();
+            formData.append('video', blob);
+            formData.append('user_id', currentUser.id);
+            // Clamp score to max 100
+            const finalScore = Math.min(100, (focusScore + quizScore) / 2);
+            formData.append('game_score', finalScore);
+            formData.append('transcript', finalTranscript || "No speech detected (Check Microphone).");
+            formData.append('duration', Math.floor((Date.now() - startTime)/1000));
+
+            const res = await fetch('/api/upload_assessment', { method: 'POST', body: formData });
+            const data = await res.json();
+            if(data.success) showReport(data); else alert(data.error);
+        }
+
+        function showReport(data) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('page-dashboard').classList.add('hidden');
+            document.getElementById('page-report').classList.remove('hidden');
+
+            const scores = data.results.scores;
+            const texts = data.results.text;
+            const total = data.results.total_score;
+
+            let riskLabel = "LOW RISK"; let riskColor = "#22c55e";
+            if(total > 40) { riskLabel = "MODERATE RISK"; riskColor = "#f59e0b"; }
+            if(total > 70) { riskLabel = "HIGH RISK"; riskColor = "#ef4444"; }
+
+            const rEl = document.getElementById('risk-level'); rEl.innerText = riskLabel; rEl.style.color = riskColor;
+            document.getElementById('score-fidget').innerText = scores.fidget + "%";
+            document.getElementById('score-gaze').innerText = scores.gaze + "%";
+            document.getElementById('score-audio').innerText = scores.audio + "%";
+            document.getElementById('score-game').innerText = scores.game + "%";
+
+            document.getElementById('text-fidget').innerText = texts.fidget;
+            document.getElementById('text-gaze').innerText = texts.gaze;
+            document.getElementById('text-audio').innerText = texts.audio;
+            document.getElementById('text-game').innerText = texts.game;
+
+            if(data.results.tips) {
+                const list = document.getElementById('tips-list'); list.innerHTML = "";
+                data.results.tips.forEach(tip => { const li = document.createElement('li'); li.innerText = tip; list.appendChild(li); });
+                document.getElementById('tips-container').classList.remove('hidden');
+            }
+            document.getElementById('download-btn').href = data.pdf_url;
+        }
+
+        // Helpers
+        const canvas = document.getElementById('canvas-game'); const ctx = canvas.getContext('2d');
+        let dot = { x: 50, y: 150, vx: 5 };
+        canvas.addEventListener('mousemove', (e) => {
+            if(!gameActive) return;
+            const rect = canvas.getBoundingClientRect();
+            if(Math.abs((e.clientX - rect.left) - dot.x) > 60) focusScore -= 0.5;
+        });
+        function startGameLoop() {
+            if (!gameActive) return;
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            dot.x += dot.vx; if (dot.x > canvas.width - 20 || dot.x < 20) dot.vx *= -1;
+            ctx.beginPath(); ctx.arc(dot.x, dot.y, 15, 0, Math.PI * 2); ctx.fillStyle = '#ef4444'; ctx.fill();
+            requestAnimationFrame(startGameLoop);
+        }
+        function setupVisualizer(stream) {
+            const ac = new (window.AudioContext || window.webkitAudioContext)();
+            const an = ac.createAnalyser(); const src = ac.createMediaStreamSource(stream);
+            src.connect(an); an.fftSize = 256;
+            const buf = an.frequencyBinCount; const data = new Uint8Array(buf);
+            const ctx = document.getElementById('audio-visualizer').getContext('2d');
+            function draw() {
+                requestAnimationFrame(draw); an.getByteFrequencyData(data);
+                ctx.clearRect(0, 0, 300, 150); ctx.fillStyle = '#38bdf8';
+                let x = 0; const w = 300 / buf;
+                for(let i = 0; i < buf; i++) {
+                    const h = (data[i] / 255) * 150; ctx.fillRect(x, 150 - h, w, h); x += w + 1;
+                }
+            } draw();
+        }
+        function setupSpeechRec() {
+            if ('webkitSpeechRecognition' in window) {
+                recognition = new webkitSpeechRecognition();
+                recognition.continuous = true; recognition.interimResults = true;
+                recognition.onresult = (e) => {
+                    let interim = '';
+                    for (let i = e.resultIndex; i < e.results.length; ++i) {
+                        if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript + " ";
+                        else interim += e.results[i][0].transcript;
+                    }
+                    document.getElementById('live-caption').innerText = finalTranscript + interim;
+                };
+                recognition.onend = () => { if(!document.getElementById('stage-3').classList.contains('hidden')) try { recognition.start(); } catch(e){} }; 
+            }
+        }
+    </script>
+</body>
+</html>
